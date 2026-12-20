@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>OBS Clock</title>
+<style>
+  /* 7セグメント風フォント（DSEG）。ネット接続時のみ読み込まれます */
+  @font-face {
+    font-family: "DSEG7";
+    src: url("https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2") format("woff2");
+    font-weight: 700;
+  }
+
+  /* ===== 見た目の設定（ここを書き換えるだけで変更できます） ===== */
+  :root {
+    --time-font: "DSEG7", "Consolas", monospace;
+    --date-font: "Meiryo", "Yu Gothic UI", sans-serif;
+
+    --time-size: 64px;                       /* 時刻の大きさ */
+    --date-size: 18px;                       /* 日付の大きさ */
+
+    --time-color: #eaf4ff;                   /* 数字の色（白に近い水色） */
+    --glow-color: #2f7bff;                   /* 数字の光の色（青） */
+    --ghost-color: rgba(70, 110, 255, 0.16); /* 消灯セグメントの色 */
+    --date-color: #a9c4ff;                   /* 日付の色 */
+
+    --bg-inner: rgba(11, 29, 107, 0.45);     /* 背景の中心色（最後の数字が不透明度。0=完全に透明、1=透けない） */
+    --bg-outer: rgba(2, 6, 24, 0.45);        /* 背景の外側の色（同上） */
+    --radius: 8px;                           /* 角の丸み */
+  }
+
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+
+  #clock {
+    display: inline-block;
+    margin: 8px;
+    padding: 10px 22px;
+    text-align: center;
+    background: radial-gradient(ellipse at center, var(--bg-inner) 0%, var(--bg-outer) 100%);
+    border-radius: var(--radius);
+  }
+
+  .time-wrap {
+    display: inline-grid;          /* 2つの文字を同じ位置に重ねる */
+    font-family: var(--time-font);
+    font-size: var(--time-size);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .time-wrap > span {
+    grid-area: 1 / 1;
+    white-space: pre;
+    text-align: right;
+  }
+
+  #ghost { color: var(--ghost-color); }
+
+  #time {
+    color: var(--time-color);
+    text-shadow:
+      0 0 4px var(--glow-color),
+      0 0 10px var(--glow-color),
+      0 0 22px var(--glow-color);
+  }
+
+  #date {
+    font-family: var(--date-font);
+    font-size: var(--date-size);
+    font-weight: 500;
+    color: var(--date-color);
+    margin-top: 2px;
+  }
+  #date:empty { display: none; }
+</style>
+</head>
+<body>
+  <div id="clock">
+    <div class="time-wrap"><span id="ghost">88:88:88</span><span id="time">00:00:00</span></div>
+    <div id="date"></div>
+  </div>
+
+<script>
+  // ===== 動作の設定 =====
+  const SHOW_SECONDS = true;   // 秒を表示する: true / 表示しない: false
+  const SHOW_DATE    = false;  // 日付を表示する: true / 表示しない: false
+  const HOUR12       = false;  // 12時間表示: true / 24時間表示: false
+  const SHOW_GHOST   = true;   // 消灯セグメント（薄い88:88:88）を表示: true / しない: false
+
+  const timeEl  = document.getElementById("time");
+  const ghostEl = document.getElementById("ghost");
+  const dateEl  = document.getElementById("date");
+  const pad = n => String(n).padStart(2, "0");
+  const youbi = ["日", "月", "火", "水", "木", "金", "土"];
+
+  function update() {
+    const now = new Date();
+    let h = now.getHours();
+    if (HOUR12) h = h % 12 || 12;
+
+    let text = pad(h) + ":" + pad(now.getMinutes());
+    if (SHOW_SECONDS) text += ":" + pad(now.getSeconds());
+    timeEl.textContent = text;
+    ghostEl.textContent = SHOW_GHOST ? text.replace(/\d/g, "8") : "";
+
+    if (SHOW_DATE) {
+      dateEl.textContent =
+        now.getFullYear() + "年" + (now.getMonth() + 1) + "月" +
+        now.getDate() + "日（" + youbi[now.getDay()] + "）";
+    } else {
+      dateEl.textContent = "";
+    }
+  }
+
+  update();
+  setInterval(update, 250);
+</script>
+</body>
+</html>
